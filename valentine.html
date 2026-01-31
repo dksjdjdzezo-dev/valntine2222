@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ivana — Will you be my Valentine?</title>
+  <meta name="theme-color" content="#ff4d7a">
+  <style>
+    :root{
+      --bg:#fff0f5;
+      --accent:#ff4d7a;
+      --accent-2:#ff7aa2;
+      --text:#4b2b2b;
+    }
+    html,body{height:100%;margin:0;font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;background:linear-gradient(120deg,#fff0f5,#fff6f0);color:var(--text)}
+    .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:36px 18px 80px}
+    header{max-width:900px;width:100%;text-align:center;margin-bottom:18px}
+    h1{font-size:2.6rem;margin:8px 0;color:var(--accent);letter-spacing:0.6px}
+    p.lead{margin:0;color:#6b4350;font-size:1.05rem}
+    .card{background:rgba(255,255,255,0.9);box-shadow:0 10px 40px rgba(80,20,40,0.08);border-radius:18px;padding:26px;max-width:860px;width:100%;margin-top:18px}
+    .heroHeart{font-size:5rem;color:var(--accent);display:block;margin:8px auto 6px;text-align:center}
+    .buttons{display:flex;gap:18px;justify-content:center;margin:20px 0}
+    .btn{background:linear-gradient(180deg,var(--accent),var(--accent-2));border:none;color:white;padding:14px 24px;border-radius:999px;font-size:1.05rem;cursor:pointer;box-shadow:0 8px 28px rgba(255,77,122,0.16);transition:transform .14s}
+    .btn:active{transform:translateY(1px)}
+    .btn.no{background:linear-gradient(180deg,#dcd3d9,#bfb3bd);color:#3e2a2f}
+    .messageArea{min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:12px}
+    .heartRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+    .heart{font-size:1.4rem;color:var(--accent);animation:floatUp 4s infinite ease-in-out}
+    @keyframes floatUp{
+      0%{transform:translateY(0);opacity:1}
+      50%{transform:translateY(-12px);opacity:.9}
+      100%{transform:translateY(0);opacity:1}
+    }
+    .hearts-burst{pointer-events:none;position:fixed;inset:0;z-index:50;overflow:hidden}
+    .burst-heart{position:absolute;font-size:20px;color:var(--accent);animation:rise 2.8s linear forwards;opacity:0.95}
+    @keyframes rise{
+      0%{transform:translateY(20px) scale(.6);opacity:0}
+      30%{opacity:1}
+      100%{transform:translateY(-420px) translateX(var(--x,0)) scale(1.2);opacity:0}
+    }
+    .loveCard{padding:18px;border-radius:12px;background:linear-gradient(180deg,#fff0f5,#fff7f9);box-shadow:0 12px 30px rgba(255,77,122,0.06);text-align:center}
+    .loveCard h2{color:var(--accent);margin:8px 0;font-size:1.5rem}
+    .loveCard p{color:#5b3a40;margin:8px 0;font-size:1.05rem;line-height:1.5}
+    .tryAgain{font-size:1.05rem;color:#6a4a52;text-align:center}
+    .note{font-size:.92rem;color:#7a5961;margin-top:8px;text-align:center}
+    footer{margin-top:18px;color:#8b6a73;font-size:.95rem;text-align:center}
+    .small{font-size:.88rem;color:#8c6d74}
+    .center{display:flex;align-items:center;justify-content:center}
+    .sr-only{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+    @media (max-width:520px){
+      h1{font-size:1.8rem}
+      .heroHeart{font-size:3.2rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <h1>Ivana — will you be my Valentine?</h1>
+      <div class="heroHeart" aria-hidden="true">💖</div>
+      <p class="lead">I made this for you — full of hearts and a little surprise. Click "Yes" if you'll be my Valentine and the music will play. ♡</p>
+    </header>
+
+    <div class="card" role="region" aria-labelledby="valTitle">
+      <div id="valTitle" class="sr-only">Valentine choices</div>
+
+      <div class="messageArea" id="messageArea">
+        <div class="note">Press "Yes" to see a romantic message and start the background music (you gave the YouTube link).</div>
+      </div>
+
+      <div class="buttons" aria-hidden="false">
+        <button class="btn yes" id="yesBtn" aria-label="Yes — be my valentine">Yes — I love you ♡</button>
+        <button class="btn no" id="noBtn" aria-label="No — try again">No — Try again</button>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">Made with lots of love. ♥</div>
+      <div style="height:12px"></div>
+      <div class="small">Tip: If sound doesn't play automatically, try clicking the page once or allow sound in your browser.</div>
+    </footer>
+  </div>
+
+  <div id="heartsBurst" class="hearts-burst" aria-hidden="true"></div>
+
+  <!-- Hidden YouTube player (audio) -->
+  <div id="player" style="width:0;height:0;overflow:hidden;position:absolute;left:-9999px;"></div>
+
+  <script>
+    // YouTube video id (from your link)
+    const YOU_TUBE_ID = 'XRZRYBYgm9A';
+
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const messageArea = document.getElementById('messageArea');
+    const heartsBurst = document.getElementById('heartsBurst');
+
+    function resetCard(){
+      messageArea.innerHTML = '<div class="note">Press "Yes" to see a romantic message and start the background music (you gave the YouTube link).</div>';
+      if (window.player && window.player.pauseVideo) {
+        try{ window.player.pauseVideo(); } catch(e){}
+      }
+    }
+
+    function showLoveMessages(){
+      messageArea.innerHTML = `
+        <div class="loveCard" role="status" aria-live="polite">
+          <h2>Ivana, my heart is yours ♡</h2>
+          <p>Every day with you is brighter. Your smile is my sunrise and your voice is my favorite melody.</p>
+          <p>Will you be my Valentine today and every day?</p>
+          <div class="heartRow" aria-hidden="true">
+            <span class="heart">❤</span><span class="heart">❣</span><span class="heart">💘</span><span class="heart">💗</span><span class="heart">💖</span>
+          </div>
+        </div>
+      `;
+      burstHearts(28);
+      startYouTubeAudio();
+    }
+
+    function showTryAgain(){
+      messageArea.innerHTML = `
+        <div class="tryAgain">
+          Oh — not yet! Please try again when you're ready. <br/>
+          <div style="height:8px"></div>
+          <button class="btn" id="tryBtn">Try again ♡</button>
+        </div>
+      `;
+      const tryBtn = document.getElementById('tryBtn');
+      tryBtn.addEventListener('click', ()=> resetCard());
+      if (window.player && window.player.pauseVideo) {
+        try{ window.player.pauseVideo(); } catch(e){}
+      }
+    }
+
+    yesBtn.addEventListener('click', showLoveMessages);
+    noBtn.addEventListener('click', showTryAgain);
+
+    function burstHearts(count){
+      heartsBurst.innerHTML = '';
+      const w = window.innerWidth;
+      for(let i=0;i<count;i++){
+        const span = document.createElement('div');
+        span.className = 'burst-heart';
+        span.textContent = ['❤','💘','💖','❣','💗'][i%5];
+        const left = Math.random()*w;
+        span.style.left = (left|0) + 'px';
+        span.style.bottom = Math.random()*40 + 'px';
+        span.style.setProperty('--x', Math.random()*200 - 100 + 'px');
+        span.style.fontSize = (12 + Math.random()*36) + 'px';
+        heartsBurst.appendChild(span);
+        (function(s){ setTimeout(()=> s.remove(), 3500); })(span);
+      }
+    }
+
+    // YouTube IFrame API: create tiny hidden player that plays audio on user interaction
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(tag);
+
+    window.player = null;
+    function onYouTubeIframeAPIReady() {
+      window.player = new YT.Player('player', {
+        height: '0',
+        width: '0',
+        videoId: YOU_TUBE_ID,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          rel: 0,
+          modestbranding: 1,
+          showinfo: 0,
+          loop: 0,
+          fs: 0
+        },
+        events: { 'onReady': onPlayerReady, 'onError': function(e){ /* ignore */ } }
+      });
+    }
+    function onPlayerReady(event){}
+    function startYouTubeAudio(){
+      if(window.player && window.player.playVideo){
+        try{
+          window.player.setVolume(80);
+          window.player.playVideo();
+        } catch(e){
+          showAudioFallback();
+        }
+      } else {
+        // try again shortly if API not yet ready
+        setTimeout(startYouTubeAudio, 500);
+      }
+    }
+    function showAudioFallback(){
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = 'If you do not hear music, please allow sound in your browser or press the page to resume playback.';
+      messageArea.appendChild(note);
+    }
+
+    // keyboard close (no images here, but keep accessibility)
+    document.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape'){
+        resetCard();
+      }
+    });
+  </script>
+</body>
+</html>
